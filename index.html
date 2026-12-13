@@ -29,6 +29,7 @@ input{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid v
 .sm{background:var(--ink);border:1px solid var(--line);border-radius:8px;padding:4px 10px;margin-left:4px}
 .hi{background:#2fb8a31f}.ar2{direction:rtl;font-size:22px;line-height:1.9;color:var(--gold);margin-bottom:8px;max-height:200px;overflow:auto}.clamp{max-height:240px;overflow:auto;margin-bottom:8px}.chip.help{border-color:var(--gold);box-shadow:0 0 0 2px #e0b04a55}select{flex:1;min-width:0;padding:10px;margin:4px 4px 4px 0;border-radius:10px;border:1px solid var(--line);background:var(--ink);color:var(--paper);font:inherit;width:100%}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.chip{width:44px;height:44px;border-radius:50%;background:var(--ink);border:1px solid var(--line);font-weight:600}.chip.on{background:var(--tq);color:var(--ink);border-color:var(--tq)}.chip:disabled{opacity:.6;cursor:default}.mut{color:var(--mute);font-size:14px}.err{color:#ff8a7a}
 .lg{background:var(--ink2);border:1px solid var(--line);border-radius:14px;padding:2px 10px;font-size:13px;margin-left:8px;color:var(--paper)}.tw{overflow-x:auto}.pill{width:auto;padding:0 14px;border-radius:22px}
+.mp{width:100%;height:auto;display:block;background:#fff;border-radius:8px;min-height:300px}.mbar{display:flex;gap:8px;align-items:center;margin:8px 0}.mbar button{flex:1;padding:12px 6px;border-radius:10px;background:var(--ink2);border:1px solid var(--line)}.mbar span{flex:none;color:var(--mute);font-size:14px;min-width:70px;text-align:center}.mg{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.mg .chip{width:100%}.sl{display:flex;flex-direction:column}.sl button{display:flex;justify-content:space-between;background:none;padding:10px 4px;border-bottom:1px solid var(--line);text-align:left}
 </style></head><body><div id="app"></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -153,7 +154,7 @@ async function confirmJoin(){const p=pv;if(!p)return;pv=null;delete gm[p.id];awa
 function draw(){
   if(me()&&r1&&r2&&S.admin===myid&&!mg){mg=1;migUsers()}
   if(me()&&localStorage.getItem("pg")){const c=localStorage.getItem("pg");localStorage.removeItem("pg");joinCode(c)}
-  if(document.activeElement&&["INPUT","SELECT"].includes(document.activeElement.tagName))return;render()}
+  if(mv||document.activeElement&&["INPUT","SELECT"].includes(document.activeElement.tagName))return;render()}
 function left(){const n=new Date(),e=new Date(n);e.setHours(23,0,0,0);if(e<=n)e.setDate(e.getDate()+1);const m=Math.floor((e-n)/6e4);return Math.floor(m/60)+"h "+m%60+"m"}
 function ranked(day,k){return Object.values(U).map(m=>({m,n:cnt(day,k,m.id)})).sort((a,b)=>b.n-a.n)}
 function board(day,c){
@@ -235,7 +236,8 @@ function mcard(g,r,id,js,R,lab){
   const hl=js.filter(j=>(J[key(g.id,r,j)]||{}).helper).map(j=>{const k=key(g.id,r,j),x=J[k];return `<div class="mut">🤝 ${x.helper===myid?t("helpMe",j,nm(id)):t("helpLine",j,nm(x.helper))}${own&&!x.done?` <button class="sm" data-hc="${k}">${t("helpCancel")}</button>`:""}</div>`}).join("");
   const todo=js.filter(j=>!(J[key(g.id,r,j)]||{}).done);
   const panel=own&&todo.length&&R.length>1?`<div class="mut" style="margin-top:10px">${t("helpQ")}</div><div class="row"><select id="hj">${todo.map(j=>`<option value="${j}">${t("juzW")} ${j}</option>`).join("")}</select><select id="hh">${R.filter(x=>x!==myid).map(x=>`<option value="${x}">${esc(nm(x))}</option>`).join("")}</select><button class="sm" data-hs="${r}">${t("ask")}</button></div>`:"";
-  return `<div class="card${own?" hi":""}"><b>${esc(nm(id))}</b> <span class="mut">${t("juzW")} ${lab}</span><div class="chips">${chips}</div>${hl}${panel}</div>`;
+  const rd=js.filter(j=>own||(J[key(g.id,r,j)]||{}).helper===myid),rdh=rd.length?`<div class="chips">${rd.map(j=>`<button class="sm" data-mpg="${JP[j-1]}">📖 ${j}</button>`).join("")}</div>`:"";
+  return `<div class="card${own?" hi":""}"><b>${esc(nm(id))}</b> <span class="mut">${t("juzW")} ${lab}</span><div class="chips">${chips}</div>${rdh}${hl}${panel}</div>`;
 }
 function man(g,r){
   const ids=g.members||[],as=g.as||{},lead=g.leader===myid,all=Array.from({length:30},(_,i)=>i+1);
@@ -278,7 +280,7 @@ function gbody(g){
 function pick(g,r){
   const own={};
   const chips=Array.from({length:30},(_,i)=>{const j=i+1,k=key(g.id,r,j),x=J[k]||{};if(x.owner)(own[x.owner]=own[x.owner]||[]).push(j);return `<button class="chip${x.done?" on":""}${x.owner&&!x.done?" help":""}" data-pk="${k}"${x.owner&&x.owner!==myid?" disabled":""}>${j}</button>`}).join("");
-  return `<div class="card"><div class="mut">${t("pickN")}</div><div class="chips">${chips}</div></div>`+Object.keys(own).map(id=>`<div class="mut">${esc(nm(id))}: ${own[id].join(", ")}</div>`).join("");
+  return `<div class="card"><div class="mut">${t("pickN")}</div><div class="chips">${chips}</div>${(own[myid]||[]).length?`<div class="chips">${own[myid].map(j=>`<button class="sm" data-mpg="${JP[j-1]}">📖 ${j}</button>`).join("")}</div>`:""}</div>`+Object.keys(own).map(id=>`<div class="mut">${esc(nm(id))}: ${own[id].join(", ")}</div>`).join("");
 }
 function leader(g){
   const ids=g.members||[],len=g.len||14,free=Object.values(U).filter(u=>!ids.includes(u.id)).sort((a,b)=>dn(a).localeCompare(dn(b)));
@@ -320,20 +322,50 @@ function login(){
   return `<div class="card"><button class="lg" data-lang style="float:right">${lang==="sw"?"EN":"SW"}</button><h3>${t("welcome")}</h3><p class="mut">${t("loginHint")}</p>
   <input id="nm" placeholder="${t("name")}"><input id="wa" inputmode="tel" placeholder="${t("waPh")}"><div class="err">${err}</div><button class="go" data-join>${t("enter")}</button></div>`;
 }
+const JP=[1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582];
+const SN=["Al-Fatihah","Al-Baqarah","Aal-Imran","An-Nisa","Al-Ma'idah","Al-An'am","Al-A'raf","Al-Anfal","At-Tawbah","Yunus","Hud","Yusuf","Ar-Ra'd","Ibrahim","Al-Hijr","An-Nahl","Al-Isra","Al-Kahf","Maryam","Ta-Ha","Al-Anbiya","Al-Hajj","Al-Mu'minun","An-Nur","Al-Furqan","Ash-Shu'ara","An-Naml","Al-Qasas","Al-'Ankabut","Ar-Rum","Luqman","As-Sajdah","Al-Ahzab","Saba","Fatir","Ya-Sin","As-Saffat","Sad","Az-Zumar","Ghafir","Fussilat","Ash-Shura","Az-Zukhruf","Ad-Dukhan","Al-Jathiyah","Al-Ahqaf","Muhammad","Al-Fath","Al-Hujurat","Qaf","Adh-Dhariyat","At-Tur","An-Najm","Al-Qamar","Ar-Rahman","Al-Waqi'ah","Al-Hadid","Al-Mujadila","Al-Hashr","Al-Mumtahanah","As-Saff","Al-Jumu'ah","Al-Munafiqun","At-Taghabun","At-Talaq","At-Tahrim","Al-Mulk","Al-Qalam","Al-Haqqah","Al-Ma'arij","Nuh","Al-Jinn","Al-Muzzammil","Al-Muddaththir","Al-Qiyamah","Al-Insan","Al-Mursalat","An-Naba","An-Nazi'at","'Abasa","At-Takwir","Al-Infitar","Al-Mutaffifin","Al-Inshiqaq","Al-Buruj","At-Tariq","Al-A'la","Al-Ghashiyah","Al-Fajr","Al-Balad","Ash-Shams","Al-Layl","Ad-Duha","Ash-Sharh","At-Tin","Al-'Alaq","Al-Qadr","Al-Bayyinah","Az-Zalzalah","Al-'Adiyat","Al-Qari'ah","At-Takathur","Al-'Asr","Al-Humazah","Al-Fil","Quraysh","Al-Ma'un","Al-Kawthar","Al-Kafirun","An-Nasr","Al-Masad","Al-Ikhlas","Al-Falaq","An-Nas"];
+const SP=[1,2,50,77,106,128,151,177,187,208,221,235,249,255,262,267,282,293,305,312,322,332,342,350,359,367,377,385,396,404,411,415,418,428,434,440,446,453,458,467,477,483,489,496,499,502,507,511,515,518,520,523,526,528,531,534,537,542,545,549,551,553,554,556,558,560,562,564,566,568,570,572,574,575,577,578,580,582,583,585,586,587,587,589,590,591,591,592,593,594,595,595,596,596,597,597,598,598,599,599,600,600,601,601,601,602,602,602,603,603,603,604,604,604];
+// Mushaf page images (Madinah mushaf, 604 pages). Sources are tried in order; if none loads, the Uthmani text of the page (alquran.cloud) is shown.
+const p3=n=>String(n).padStart(3,"0");
+const IMG=[p=>"https://cdn.jsdelivr.net/gh/GovarJabbar/Quran-PNG@master/"+p3(p)+".png",p=>"https://www.searchtruth.org/quran/images2/large/page-"+p3(p)+".jpeg",p=>"https://quran.ksu.edu.sa/png_big/"+p+".png"];
+let mv=null,MT={};
+const lastP=()=>Math.min(604,Math.max(1,+localStorage.getItem("mp")||1));
+const juzOf=p=>JP.reduce((a,x,i)=>p>=x?i+1:a,1);
+function mopen(p){p=Math.min(604,Math.max(1,Math.round(+p)||1));mv={p,s:0};localStorage.setItem("mp",p);render();scrollTo(0,0);if(p<604)new Image().src=IMG[0](p+1)}
+function viewer(){
+  const p=mv.p,nav=`<div class="mbar"><button data-mpv>‹ ${T2("Nyuma","Back")}</button><span>${p} / 604</span><button data-mnx>${T2("Mbele","Next")} ›</button></div>`;
+  let body;
+  if(mv.s<IMG.length)body=`<img class="mp" id="mpg" src="${IMG[mv.s](p)}" alt="${p}">`;
+  else{const x=MT[p];body=`<div class="card"><p class="mut">${T2("Picha ya ukurasa haikupatikana. Hapa ni maandishi ya ukurasa huu (Uthmani).","The page image could not load. Here is the text of this page (Uthmani).")}</p>${x===undefined?`<p class="mut">${t("loading")}</p>`:x?`<div class="ar2" style="max-height:none">${esc(x)}</div>`:`<p class="err">${t("loadFail")}</p><button class="undo" data-mpg="${p}">${t("retry")}</button>`}</div>`}
+  return `<div class="mbar"><button data-mcl>✕ ${T2("Funga","Close")}</button><span style="flex:1">${T2("Juzuu","Juz")} ${juzOf(p)}</span></div>${nav}${body}${nav}<div class="row"><input id="mpn" type="number" min="1" max="604" inputmode="numeric" placeholder="${T2("Nenda ukurasa (1–604)","Go to page (1–604)")}"><button class="sm" data-mgo>${T2("Nenda","Go")}</button></div>`;
+}
+function mushafTab(){
+  const lp=lastP();
+  return `<div class="card"><button class="go" data-mpg="${lp}" style="margin:0">📖 ${T2("Endelea: ukurasa ","Continue: page ")}${lp}</button><div class="row"><input id="mpn" type="number" min="1" max="604" inputmode="numeric" placeholder="${T2("Nenda ukurasa (1–604)","Go to page (1–604)")}"><button class="sm" data-mgo>${T2("Nenda","Go")}</button></div></div>
+  <h3>${t("juz")}</h3><div class="card"><div class="mg">${JP.map((p,i)=>`<button class="chip" data-mpg="${p}">${i+1}</button>`).join("")}</div></div>
+  <h3>${T2("Sura","Surah")}</h3><div class="card sl">${SN.map((n,i)=>`<button data-mpg="${SP[i]}"><span>${i+1}. ${n}</span><span class="mut">${SP[i]}</span></button>`).join("")}</div>`;
+}
+$app.addEventListener("error",e=>{
+  if(!mv||e.target.id!=="mpg")return;
+  mv.s++;if(mv.s<IMG.length){e.target.src=IMG[mv.s](mv.p);return}
+  const p=mv.p;render();
+  if(MT[p]===undefined||MT[p]==="")jget(["https://api.alquran.cloud/v1/page/"+p+"/quran-uthmani"]).then(j=>{const a=j&&j.data&&j.data.ayahs;MT[p]=a&&a.length?a.map(x=>x.text+" \ufd3f"+x.numberInSurah+"\ufd3e").join(" "):"";if(mv&&mv.p===p)render()});
+},true);
 function render(){
   if(!r1||!r2){$app.innerHTML=`<p class="mut">${t("loading")}</p>`;return}
   if(!me()){$app.innerHTML=login();return}
+  if(mv){$app.innerHTML=viewer();return}
   const adm=S.admin,canM=!adm||adm===myid,cs=act();
-  if(!["tot","rem","juz","mem","chs"].includes(tab)&&!cs.find(c=>c.id===tab))tab=cs[0]?cs[0].id:"tot";
-  const tabs=[...cs.map(c=>[c.id,c.name]),["tot",t("tot")],["rem",t("rem")],["juz",t("juz")],["mem",t("mem")],...(canM?[["chs",t("chs")]]:[])];
+  if(!["tot","rem","juz","msh","mem","chs"].includes(tab)&&!cs.find(c=>c.id===tab))tab=cs[0]?cs[0].id:"tot";
+  const tabs=[...cs.map(c=>[c.id,c.name]),["tot",t("tot")],["rem",t("rem")],["juz",t("juz")],["msh",T2("Msahafu","Quran")],["mem",t("mem")],...(canM?[["chs",t("chs")]]:[])];
   const cur=cs.find(c=>c.id===tab);
-  const body=cur?chal(cur):tab==="tot"?totals():tab==="rem"?rem():tab==="juz"?juz():tab==="chs"?chsTab():members();
-  $app.innerHTML=`<header><b>${t("app")} <small class="mut">v9</small></b><span>${esc(dn(me()))} · <a href="#" data-out style="color:var(--tq)">${t("out")}</a><button class="lg" data-lang>${lang==="sw"?"EN":"SW"}</button></span></header><nav>${tabs.map(x=>`<button data-tab="${esc(x[0])}" class="${tab===x[0]?"on":""}">${esc(x[1])}</button>`).join("")}</nav>${body}`;
+  const body=cur?chal(cur):tab==="tot"?totals():tab==="rem"?rem():tab==="juz"?juz():tab==="msh"?mushafTab():tab==="chs"?chsTab():members();
+  $app.innerHTML=`<header><b>${t("app")} <small class="mut">v10</small></b><span>${esc(dn(me()))} · <a href="#" data-out style="color:var(--tq)">${t("out")}</a><button class="lg" data-lang>${lang==="sw"?"EN":"SW"}</button></span></header><nav>${tabs.map(x=>`<button data-tab="${esc(x[0])}" class="${tab===x[0]?"on":""}">${esc(x[1])}</button>`).join("")}</nav>${body}`;
 }
 
 const GD=()=>doc(db,"groups",gsel),V=id=>document.getElementById(id);
 $app.addEventListener("click",e=>{
-  const b=e.target.closest("[data-t],[data-u],[data-tab],[data-join],[data-out],[data-j],[data-share],[data-prof],[data-claim],[data-sh],[data-rt],[data-lang],[data-cr],[data-ch],[data-ca],[data-add],[data-addc],[data-hs],[data-hc],[data-g],[data-mk],[data-jn],[data-lv],[data-gsh],[data-len],[data-gu],[data-gd],[data-gr],[data-gad],[data-pk],[data-gdel],[data-ur],[data-cj],[data-cx],[data-ms],[data-masg],[data-mun],[data-mauto],[data-mundo],[data-wn],[data-wall],[data-grn]");if(!b)return;
+  const b=e.target.closest("[data-t],[data-u],[data-tab],[data-join],[data-out],[data-j],[data-share],[data-prof],[data-claim],[data-sh],[data-rt],[data-lang],[data-cr],[data-ch],[data-ca],[data-add],[data-addc],[data-hs],[data-hc],[data-g],[data-mk],[data-jn],[data-lv],[data-gsh],[data-len],[data-gu],[data-gd],[data-gr],[data-gad],[data-pk],[data-gdel],[data-ur],[data-cj],[data-cx],[data-ms],[data-masg],[data-mun],[data-mauto],[data-mundo],[data-wn],[data-wall],[data-grn],[data-mpg],[data-mpv],[data-mnx],[data-mcl],[data-mgo]");if(!b)return;
   const d=b.dataset;
   if(d.t){P[d.t]=(P[d.t]||0)+1;render();clearTimeout(timer[d.t]);timer[d.t]=setTimeout(()=>flush(d.t),700)}
   else if(d.u){if(cnt(dayKey(),d.u,myid)>0){P[d.u]=(P[d.u]||0)-1;render();clearTimeout(timer[d.u]);timer[d.u]=setTimeout(()=>flush(d.u),700)}}
@@ -388,6 +420,11 @@ $app.addEventListener("click",e=>{
   else if(d.rt!==undefined){R.day="";render()}
   else if(d.sh){const o=R[d.sh];if(o&&o.en)waShare((d.sh==="h"?t("hadithShare"):t("duaShare"))+"\n\n"+(o.ar||"")+"\n\n"+o.en+"\n\n— "+o.src+"\n\n"+t("app")+" 🌙")}
   else if(d.claim!==undefined){S.admin=myid;save();render()}
+  else if(d.mpg!==undefined){mopen(d.mpg)}
+  else if(d.mpv!==undefined){mopen(mv.p-1)}
+  else if(d.mnx!==undefined){mopen(mv.p+1)}
+  else if(d.mcl!==undefined){mv=null;render()}
+  else if(d.mgo!==undefined){const v=+V("mpn").value;if(v>=1&&v<=604)mopen(v)}
   else if(d.tab){tab=d.tab;render()}
   else if(d.out!==undefined){e.preventDefault();localStorage.removeItem("me");myid=null;Object.values(gm).forEach(f=>f());gm={};GM={};G=[];pv=null;render()}
   else if(d.join!==undefined){

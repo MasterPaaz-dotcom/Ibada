@@ -1,5 +1,5 @@
 // Network first: always try the internet for the newest files, use the saved copy only when offline.
-const CACHE = "ibada-v5";
+const CACHE = "ibada-v6";
 const FILES = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
@@ -19,7 +19,7 @@ self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (url.origin !== location.origin) return; // Firebase, hadith and Quran requests go straight to the network
+  if (url.origin !== location.origin) return;
   e.respondWith(
     fetch(req, { cache: "no-store" })
       .then(res => {

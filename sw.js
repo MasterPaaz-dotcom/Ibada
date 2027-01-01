@@ -1,10 +1,10 @@
 // Network first: always try the internet for the newest files, use the saved copy only when offline.
-const CACHE = "ibada-v6";
+const CACHE = "ibada-v11";
 const FILES = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).catch(() => {}));
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all([c.addAll(FILES), c.add("lessons.json").catch(() => {})])).catch(() => {}));
 });
 
 self.addEventListener("activate", e => {

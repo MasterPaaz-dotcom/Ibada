@@ -318,6 +318,28 @@ function rem(){
   const card=(h,o,k)=>`<h3>${h}</h3><div class="card">${o==="load"?`<p class="mut">${t("loading")}</p>`:!o||o==="err"?`<p class="mut">${t("loadFail")}</p><button class="undo" data-rt>${t("retry")}</button>`:`<div class="ar2">${esc(o.ar)}</div><div class="clamp">${esc(o.en)}</div><div class="mut">${esc(o.src)}</div><button class="undo" data-sh="${k}">${t("send")}</button>`}</div>`;
   return card(t("hadithT"),R.h,"h")+card(t("duaT"),R.d,"d")+`<p class="mut">${t("srcNote")}</p>`;
 }
+// Somo: one approved lesson per day, changes at 00:00 Dar es Salaam (UTC+3, no DST). Challenges keep dayKey() (23:00).
+const lesDay=()=>new Date(Date.now()+108e5).toISOString().slice(0,10);
+let L={day:"",at:0,list:null};
+function loadLes(){
+  const day=lesDay();if(L.day===day&&Date.now()-L.at<6e5)return;L.day=day;L.at=Date.now();
+  jget(["lessons.json"]).then(j=>{L.list=Array.isArray(j)?j:L.list||[];if(tab==="les")draw()});
+}
+const lesToday=()=>(L.list||[]).find(x=>x&&x.specialist_review_status==="APPROVED"&&x.publication_status==="APPROVED"&&x.eligible_for_public_app===true&&x.publish_date===lesDay());
+function lesson(){
+  loadLes();
+  if(!L.list)return `<div class="card"><p class="mut">${t("loading")}</p></div>`;
+  const x=lesToday();if(!x)return `<div class="card"><p class="mut">${T2("Hakuna somo leo","No lesson today")}</p></div>`;
+  const sec=(h,v)=>v?`<h3>${h}</h3><div class="card" style="white-space:pre-line">${esc(v)}</div>`:"";
+  const bn=x[T2("benefits_sw","benefits_en")],bl=Array.isArray(bn)?bn.filter(Boolean):[],ti=x[T2("title_sw","title_en")],src=[x.source_title,x.source_reference].filter(Boolean).join(" · ");
+  return (ti?`<h3>${esc(ti)}</h3>`:"")
+  +(x.arabic_source?`<div class="card"><div class="ar2" lang="ar" dir="rtl" style="max-height:none;margin:0;white-space:pre-line">${esc(x.arabic_source)}</div></div>`:"")
+  +(lang==="sw"?sec("Kiswahili cha karibu",x.sw_close)+sec("Kiswahili cha maana",x.meaning_sw):sec("English translation",x.en_translation))
+  +sec(T2("Maelezo","Explanation"),x[T2("explain_sw","explain_en")])
+  +(bl.length?`<h3>${T2("Faida","Benefits")}</h3><div class="card"><ul style="margin:0;padding-left:20px">${bl.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></div>`:"")
+  +sec(T2("Swali la tafakuri","Reflection question"),x[T2("reflect_sw","reflect_en")])
+  +(src?`<p class="mut">${T2("Chanzo","Source")}: ${esc(src)}</p>`:"");
+}
 function login(){
   return `<div class="card"><button class="lg" data-lang style="float:right">${lang==="sw"?"EN":"SW"}</button><h3>${t("welcome")}</h3><p class="mut">${t("loginHint")}</p>
   <input id="nm" placeholder="${t("name")}"><input id="wa" inputmode="tel" placeholder="${t("waPh")}"><div class="err">${err}</div><button class="go" data-join>${t("enter")}</button></div>`;
@@ -356,11 +378,11 @@ function render(){
   if(!me()){$app.innerHTML=login();return}
   if(mv){$app.innerHTML=viewer();return}
   const adm=S.admin,canM=!adm||adm===myid,cs=act();
-  if(!["tot","rem","juz","msh","mem","chs"].includes(tab)&&!cs.find(c=>c.id===tab))tab=cs[0]?cs[0].id:"tot";
-  const tabs=[...cs.map(c=>[c.id,c.name]),["tot",t("tot")],["rem",t("rem")],["juz",t("juz")],["msh",T2("Msahafu","Quran")],["mem",t("mem")],...(canM?[["chs",t("chs")]]:[])];
+  if(!["tot","rem","les","juz","msh","mem","chs"].includes(tab)&&!cs.find(c=>c.id===tab))tab=cs[0]?cs[0].id:"tot";
+  const tabs=[...cs.map(c=>[c.id,c.name]),["tot",t("tot")],["rem",t("rem")],["les",T2("Somo","Lesson")],["juz",t("juz")],["msh",T2("Msahafu","Quran")],["mem",t("mem")],...(canM?[["chs",t("chs")]]:[])];
   const cur=cs.find(c=>c.id===tab);
-  const body=cur?chal(cur):tab==="tot"?totals():tab==="rem"?rem():tab==="juz"?juz():tab==="msh"?mushafTab():tab==="chs"?chsTab():members();
-  $app.innerHTML=`<header><b>${t("app")} <small class="mut">v10</small></b><span>${esc(dn(me()))} · <a href="#" data-out style="color:var(--tq)">${t("out")}</a><button class="lg" data-lang>${lang==="sw"?"EN":"SW"}</button></span></header><nav>${tabs.map(x=>`<button data-tab="${esc(x[0])}" class="${tab===x[0]?"on":""}">${esc(x[1])}</button>`).join("")}</nav>${body}`;
+  const body=cur?chal(cur):tab==="tot"?totals():tab==="rem"?rem():tab==="les"?lesson():tab==="juz"?juz():tab==="msh"?mushafTab():tab==="chs"?chsTab():members();
+  $app.innerHTML=`<header><b>${t("app")} <small class="mut">v11</small></b><span>${esc(dn(me()))} · <a href="#" data-out style="color:var(--tq)">${t("out")}</a><button class="lg" data-lang>${lang==="sw"?"EN":"SW"}</button></span></header><nav>${tabs.map(x=>`<button data-tab="${esc(x[0])}" class="${tab===x[0]?"on":""}">${esc(x[1])}</button>`).join("")}</nav>${body}`;
 }
 
 const GD=()=>doc(db,"groups",gsel),V=id=>document.getElementById(id);
